@@ -1,8 +1,8 @@
-# enc3mf - CityEngine SDK 3MF encoder scaffold
+# enc3mf - CityEngine SDK 3MF encoder
 
-This PRT extension collects CGA leaf geometry and uses `prtx::EncodePreparator`
-to triangulate faces and merge vertices. Export currently reports that 3MF
-writing is not implemented; it does not produce a file.
+This PRT extension exports CGA leaf geometry as a `.3mf` file. It uses
+`prtx::EncodePreparator` to triangulate faces and merge vertices, then
+writes a geometry-only 3MF package through PRT's binary output callbacks.
 
 ## Build
 
@@ -12,6 +12,10 @@ Use CMake 3.27 or later and a C++20 toolchain that matches the
 2026.1 by default. To use a compatible local SDK, pass
 `-Dprt_DIR=<SDK cmake directory>` when configuring. Use a fresh build directory
 when switching SDKs or toolchains.
+
+CMake also fetches and statically builds [lib3mf v2.5.0](https://github.com/3MFConsortium/lib3mf/releases/tag/v2.5.0)
+and its required submodules. Git and network access are required at first
+configure; no separate lib3mf installation or runtime is needed.
 
 From `examples/enc3mf` in the VS 2022 x64 Native Tools Command Prompt
 with MSVC 14.44 or later:
@@ -61,12 +65,15 @@ set `CITYENGINE_ROOT` in CMake to use a different, SDK-compatible
 installation. Windows may require an elevated prompt to write to Program
 Files. Normal installs and ZIP packaging do not deploy to CityEngine.
 
-## Geometry and 3MF development
+## Export
 
-The prepared instances in `ThreeMFEncoder::finish` are the input for the
-future print-mesh pipeline. Apply instance transforms and convert coordinates
-to the chosen print scale and 3MF units before checking mesh quality.
-Triangulation and vertex merging don't make a mesh watertight: the pipeline
-still needs to handle degenerate faces, inconsistent winding, open or
-non-manifold edges, and intersecting shells. Validate the resulting solids
-before writing a 3MF package through PRT's binary output callbacks.
+Select **3MF Encoder** in CityEngine or use its registered ID with PRT.
+The `baseName` option controls the file name (default `model.3mf`).
+The encoder applies instance transforms and converts CityEngine's Y-up
+meters to Z-up millimeters, preserving model dimensions. Each prepared mesh
+is written as a separate build item. Materials, textures, and print-scale
+adjustment are not exported.
+
+Triangulation and vertex merging don't make a mesh watertight. Export
+does not remove degenerate faces, repair winding or open edges, or resolve
+intersecting shells. Validate the resulting model before printing.

@@ -7,10 +7,11 @@ endif()
 
 project(prt_enc3mf VERSION 0.1.0 LANGUAGES CXX)
 
+include(FetchContent)
+
 if(NOT prt_DIR AND NOT DEFINED ENV{prt_DIR})
     find_package(prt CONFIG QUIET)
     if(NOT prt_FOUND)
-        include(FetchContent)
         if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
             set(PRT_PLATFORM win10-vc1444)
         elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
@@ -34,6 +35,22 @@ if(NOT prt_FOUND)
 endif()
 message(STATUS "Using PRT ${PRT_VERSION_MAJOR}.${PRT_VERSION_MINOR}.${PRT_VERSION_MICRO} from ${prt_DIR}")
 
+block(SCOPE_FOR VARIABLES PROPAGATE lib3mf_SOURCE_DIR)
+    # A static lib3mf keeps the CityEngine plug-in a single shared library.
+    set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
+    set(LIB3MF_BUILD_SHARED OFF)
+    set(LIB3MF_TESTS OFF)
+    FetchContent_Declare(lib3mf
+        GIT_REPOSITORY https://github.com/3MFConsortium/lib3mf.git
+        GIT_TAG v2.5.0
+        GIT_SHALLOW TRUE
+        GIT_SUBMODULES submodules/fast_float submodules/libzip submodules/zlib
+    )
+    FetchContent_MakeAvailable(lib3mf)
+    # Keep upstream install rules out of the encoder package on CMake 3.27 too.
+    set_property(DIRECTORY "${lib3mf_SOURCE_DIR}" PROPERTY EXCLUDE_FROM_ALL TRUE)
+endblock()
+
 add_library(${PROJECT_NAME} SHARED main.cpp ThreeMFEncoder.cpp)
 set_target_properties(${PROJECT_NAME} PROPERTIES
     CXX_STANDARD 20
@@ -45,7 +62,7 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE
     PRT_VERSION_MINOR=${PRT_VERSION_MINOR}
 )
 target_include_directories(${PROJECT_NAME} PRIVATE ${PRT_INCLUDE_PATH})
-target_link_libraries(${PROJECT_NAME} PRIVATE ${PRT_CORE_LIBRARY})
+target_link_libraries(${PROJECT_NAME} PRIVATE ${PRT_CORE_LIBRARY} lib3mf)
 
 if(MSVC)
     target_compile_options(${PROJECT_NAME} PRIVATE /bigobj /GR /EHsc)
@@ -64,6 +81,8 @@ if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
 endif()
 install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION lib LIBRARY DESTINATION lib)
 install(FILES ../README.md ../../../LICENSE DESTINATION .)
+install(FILES "${lib3mf_SOURCE_DIR}/LICENSE" DESTINATION licenses/lib3mf)
+install(FILES "${lib3mf_SOURCE_DIR}/SDK/Credits.txt" DESTINATION licenses/lib3mf)
 
 if(WIN32)
     set(CITYENGINE_ROOT "C:/Program Files/ArcGIS/CityEngine2026.1"
@@ -80,5 +99,5 @@ endif()
 
 set(CPACK_GENERATOR ZIP)
 set(CPACK_PACKAGE_NAME esri_enc3mf)
-set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "3MF encoder development scaffold for CityEngine SDK")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "3MF encoder for CityEngine SDK")
 include(CPack)
