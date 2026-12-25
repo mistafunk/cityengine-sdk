@@ -65,6 +65,19 @@ endif()
 install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION lib LIBRARY DESTINATION lib)
 install(FILES ../README.md ../../../LICENSE DESTINATION .)
 
+if(WIN32)
+    set(CITYENGINE_ROOT "C:/Program Files/ArcGIS/CityEngine2026.1"
+        CACHE PATH "CityEngine installation root for the install_into_cityengine target")
+    add_custom_target(install_into_cityengine
+        COMMAND "${CMAKE_COMMAND}"
+            "-DCITYENGINE_ROOT=${CITYENGINE_ROOT}"
+            "-DENCODER_FILE=$<TARGET_FILE:${PROJECT_NAME}>"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/InstallCityEngine.cmake"
+        DEPENDS ${PROJECT_NAME}
+        VERBATIM
+    )
+endif()
+
 set(CPACK_GENERATOR ZIP)
 set(CPACK_PACKAGE_NAME esri_enc3mf)
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "3MF encoder development scaffold for CityEngine SDK")

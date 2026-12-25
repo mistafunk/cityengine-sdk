@@ -45,6 +45,22 @@ in the `stlenc` instructions for [Windows](../stlenc/README_windows.md#installat
 and [Linux](../stlenc/README_linux.md#installation-instructions-for-cityengine).
 The registered ID is `com.esri.prt.examples.ThreeMFEncoder`.
 
+### Deploy directly to CityEngine (Windows)
+
+Close CityEngine, then build the optional target from the existing build
+directory (or select the `install_into_cityengine` target in CLion):
+
+```bat
+cmake --build build --target install_into_cityengine
+```
+
+The target builds and copies only `prt_enc3mf.dll` into the native PRT
+plug-in's `lib` directory, including installations with a versioned plug-in
+directory name. It defaults to `C:\Program Files\ArcGIS\CityEngine2026.1`;
+set `CITYENGINE_ROOT` in CMake to use a different, SDK-compatible
+installation. Windows may require an elevated prompt to write to Program
+Files. Normal installs and ZIP packaging do not deploy to CityEngine.
+
 ## Geometry and 3MF development
 
 The prepared instances in `ThreeMFEncoder::finish` are the input for the
