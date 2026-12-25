@@ -1,0 +1,4 @@
+/install/
+/cmake-build-*/
+/src/CMakeSettings.json
+/.vs/
